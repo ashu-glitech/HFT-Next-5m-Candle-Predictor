@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C-Trade Professional Terminal | Windflux AI</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lightweight-charts/4.1.3/lightweight-charts.standalone.production.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #0b0e11;
+            --bg-panel: #161a1e;
+            --accent-gold: #d4af37;
+            --text-main: #e1e1e1;
+            --text-dim: #848e9c;
+            --up-color: #00c087;
+            --down-color: #f84960;
+            --border-color: #2b2f36;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+        }
+
+        #candlestick-chart {
+            background-color: var(--bg-deep) !important;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-dim);
+            font-size: 0.9rem;
+        }
+
+        .terminal-container {
+            display: grid;
+            grid-template-columns: 280px 1fr 320px;
+            grid-template-rows: 48px 1fr 200px;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* ── HEADER ── */
+        header {
+            grid-column: 1 / 4;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            color: var(--accent-gold);
+            font-size: 1.2rem;
+            letter-spacing: 1px;
+        }
+
+        .account-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(212, 175, 55, 0.1);
+            border: 1px solid var(--accent-gold);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            color: var(--accent-gold);
+        }
+
+        .server-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            color: var(--up-color);
+        }
+
+        /* ── MARKET WATCH ── */
+        .market-watch {
+            grid-column: 1;
+            grid-row: 2 / 4;
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border-color);
+            padding: 15px;
+        }
+
+        .panel-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+        }
+
+        .symbol-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-bottom: 8px;
+            transition: background 0.2s;
+            border: 1px solid transparent;
+        }
+
+        .symbol-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .symbol-item.active {
+            background: rgba(212, 175, 55, 0.05);
+            border-color: var(--accent-gold);
+        }
+
+        .symbol-name { font-weight: 600; font-size: 0.95rem; }
+        .symbol-price { font-family: monospace; font-size: 1rem; }
+        .price-up { color: var(--up-color); }
+        .price-down { color: var(--down-color); }
+
+        /* ── MAIN CHART area ── */
+        .chart-workspace {
+            grid-column: 2;
+            grid-row: 2;
+            position: relative;
+            background: var(--bg-deep);
+        }
+
+        #candlestick-chart {
+            width: 100%;
+            height: 100%;
+        }
+
+        .timeframe-bar {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            z-index: 10;
+            display: flex;
+            gap: 5px;
+            background: rgba(22, 26, 30, 0.8);
+            padding: 4px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+        }
+
+        .tf-btn {
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            padding: 4px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .tf-btn:hover { color: var(--text-main); }
+        .tf-btn.active { background: var(--border-color); color: var(--accent-gold); }
+
+        /* ── NEURAL SIGNALS & ANALYTICS ── */
+        .neural-panel {
+            grid-column: 2;
+            grid-row: 3;
+            background: var(--bg-panel);
+            border-top: 1px solid var(--border-color);
+            padding: 15px;
+            display: flex;
+            gap: 20px;
+        }
+
+        .pulse-card {
+            flex: 1;
+            background: var(--bg-deep);
+            border-radius: 8px;
+            padding: 15px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .pulse-label { font-size: 0.8rem; color: var(--text-dim); }
+        .pulse-value { font-size: 1.5rem; font-weight: 700; }
+        .pulse-buy { color: var(--up-color); text-shadow: 0 0 10px rgba(0, 192, 135, 0.3); }
+        .pulse-sell { color: var(--down-color); text-shadow: 0 0 10px rgba(248, 73, 96, 0.3); }
+
+        /* ── QUICK ACTION PANEL ── */
+        .quick-trade {
+            grid-column: 3;
+            grid-row: 2 / 4;
+            background: var(--bg-panel);
+            border-left: 1px solid var(--border-color);
+            padding: 20px;
+        }
+
+        .trade-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 8px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            color: var(--text-dim);
+        }
+
+        .tab.active { color: var(--accent-gold); border-color: var(--accent-gold); }
+
+        .form-group { margin-bottom: 15px; }
+        .label { display: block; font-size: 0.75rem; color: var(--text-dim); margin-bottom: 6px; }
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            background: var(--bg-deep);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 10px;
+            border-radius: 4px;
+            font-family: inherit;
+        }
+
+        .trade-btns {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 4px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn-buy { background-color: var(--up-color); color: white; }
+        .btn-sell { background-color: var(--down-color); color: white; }
+        .btn:hover { opacity: 0.9; }
+
+        #watermark {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            color: rgba(212, 175, 55, 0.05);
+            font-size: 3rem;
+            font-weight: 900;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="terminal-container">
+        <!-- HEADER -->
+        <header>
+            <div class="logo-section">WINDFLUX <span style="font-weight: 200; font-size: 0.8rem; margin-top: 5px;">PRO</span></div>
+            <div style="display: flex; gap: 20px;">
+                <div class="account-badge">DEMO • 9946012</div>
+                <div class="server-status"><span>●</span> LIVE CONNECTED</div>
+            </div>
+        </header>
+
+        <!-- MARKET WATCH -->
+        <aside class="market-watch">
+            <div class="panel-title">Forex Majors</div>
+            <div class="symbol-item active" id="watch-eurusd">
+                <div class="symbol-name">EURUSD</div>
+                <div class="symbol-price price-up" id="price-eurusd">1.15112</div>
+            </div>
+            <div class="symbol-item" id="watch-gbpusd">
+                <div class="symbol-name">GBPUSD</div>
+                <div class="symbol-price price-down" id="price-gbpusd">1.32679</div>
+            </div>
+        </aside>
+
+        <!-- CHART WORKSPACE -->
+        <main class="chart-workspace">
+            <div class="timeframe-bar">
+                <button class="tf-btn active" onclick="setTimeframe('3min', this)">3M</button>
+                <button class="tf-btn" onclick="setTimeframe('5min', this)">5M</button>
+                <button class="tf-btn" onclick="setTimeframe('10min', this)">10M</button>
+                <button class="tf-btn" onclick="setTimeframe('1day', this)">1D</button>
+                <button class="tf-btn" onclick="setTimeframe('1week', this)">1W</button>
+            </div>
+            <div id="candlestick-chart">Initializing institutional engine...</div>
+            <div id="watermark">WINDFLUX</div>
+        </main>
+
+        <!-- NEURAL PANEL -->
+        <section class="neural-panel">
+            <div class="pulse-card">
+                <div class="pulse-label">NEURAL PULSE (3M)</div>
+                <div class="pulse-value pulse-buy" id="pulse-prediction">STRONG BUY</div>
+            </div>
+            <div class="pulse-card">
+                <div class="pulse-label">CONFIDENCE SCORE</div>
+                <div class="pulse-value" id="pulse-confidence">87.4%</div>
+            </div>
+            <div class="pulse-card">
+                <div class="pulse-label">P&L ESTIMATE</div>
+                <div class="pulse-value" style="color: var(--accent-gold)">+42.5 PIPS</div>
+            </div>
+        </section>
+
+        <!-- QUICK TRADE -->
+        <aside class="quick-trade">
+            <div class="trade-tabs">
+                <div class="tab active">Market</div>
+                <div class="tab">Limit</div>
+            </div>
+            <div class="form-group">
+                <span class="label">Volume (Lots)</span>
+                <input type="number" value="0.50" step="0.01">
+            </div>
+            <div class="form-group">
+                <span class="label">Stop Loss (Pips)</span>
+                <input type="number" value="10">
+            </div>
+            <div class="form-group">
+                <span class="label">Take Profit (Pips)</span>
+                <input type="number" value="30">
+            </div>
+            <div class="trade-btns">
+                <button class="btn btn-sell">SELL</button>
+                <button class="btn btn-buy">BUY</button>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        let chart, candySeries;
+        let currentSymbol = 'EURUSD';
+        let currentTimeframe = '3min';
+
+        function initChart() {
+            const container = document.getElementById('candlestick-chart');
+            if (typeof LightweightCharts === 'undefined') {
+                console.error("Critical: Lightweight Charts library not loaded.");
+                container.innerText = "Error: Library not loaded. Please refresh.";
+                return;
+            }
+
+            const chartOptions = {
+                layout: {
+                    background: { type: 'solid', color: '#0b0e11' },
+                    textColor: '#848e9c',
+                    fontFamily: "'Inter', sans-serif",
+                },
+                grid: {
+                    vertLines: { color: '#1f2226' },
+                    horzLines: { color: '#1f2226' },
+                },
+                crosshair: { mode: 0 },
+                priceScale: { borderColor: '#2b2f36' },
+                timeScale: { borderColor: '#2b2f36', timeVisible: true, secondsVisible: false },
+            };
+            
+            container.innerText = ""; // Clear the 'Initializing...' message
+            chart = LightweightCharts.createChart(container, chartOptions);
+            
+            candySeries = chart.addCandlestickSeries({
+                upColor: '#00c087',
+                downColor: '#f84960',
+                borderVisible: false,
+                borderDownColor: '#f84960',
+                borderUpColor: '#00c087',
+                wickDownColor: '#f84960',
+                wickUpColor: '#00c087',
+            });
+
+            // BANK SELL BLOCK (FVG)
+            candySeries.createPriceLine({
+                price: 1.1550,
+                color: 'rgba(248, 73, 96, 0.8)',
+                lineWidth: 2,
+                lineStyle: 2,
+                axisLabelVisible: true,
+                title: 'BANK SELL BLOCK (FVG)',
+            });
+
+            // BANK BUY BLOCK (FVG)
+            candySeries.createPriceLine({
+                price: 1.1400,
+                color: 'rgba(0, 192, 135, 0.8)',
+                lineWidth: 2,
+                lineStyle: 2, 
+                axisLabelVisible: true,
+                title: 'BANK BUY BLOCK (FVG)',
+            });
+
+            fetchData();
+            setInterval(fetchData, 1000);
+        }
+
+        // Delay initialization to ensure script is parsed
+        setTimeout(initChart, 800);
+
+        async function fetchData() {
+            try {
+                // Fetch from Local API Server (Port 8002)
+                const res = await fetch(`http://localhost:8002/candles/${currentSymbol.toLowerCase()}/${currentTimeframe}`);
+                const data = await res.json();
+                
+                if (data && data.length > 0) {
+                    // Mapping: {time, open, high, low, close}
+                    const formattedData = data.map(item => ({
+                        time: Math.floor(item.time / 1000), // Lightweightcharts strictly expects integer timestamps
+                        open: item.open,
+                        high: item.high,
+                        low: item.low,
+                        close: item.close
+                    }));
+                    
+                    candySeries.setData(formattedData);
+                    
+                    // Update Prices in Market Watch
+                    const lastPrice = formattedData[formattedData.length - 1].close;
+                    document.getElementById(`price-${currentSymbol.toLowerCase()}`).innerText = lastPrice.toFixed(5);
+                }
+
+                // Update Pulse
+                const pulseRes = await fetch('http://localhost:8002/neural/pulse');
+                const pulse = await pulseRes.json();
+                const pulseEl = document.getElementById('pulse-prediction');
+                pulseEl.innerText = pulse.direction || "NEUTRAL";
+                pulseEl.className = `pulse-value ${pulse.direction === 'BUY' ? 'pulse-buy' : 'pulse-sell'}`;
+                document.getElementById('pulse-confidence').innerText = (pulse.confidence * 100).toFixed(1) + "%";
+
+            } catch (err) {
+                console.error("Data Fetch Error:", err);
+            }
+        }
+
+        function setTimeframe(tf, btn) {
+            currentTimeframe = tf;
+            document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            fetchData();
+        }
+
+        window.addEventListener('resize', () => {
+            chart.applyOptions({
+                width: document.getElementById('candlestick-chart').clientWidth,
+                height: document.getElementById('candlestick-chart').clientHeight
+            });
+        });
+
+
+    </script>
+</body>
+</html>

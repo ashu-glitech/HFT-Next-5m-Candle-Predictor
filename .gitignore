@@ -1,0 +1,40 @@
+# Data and Model files
+*.csv
+*.zip
+*.pth
+*.pkl
+*.h5
+*.log
+*.txt
+*.json
+
+# Exclude JSON config and environment files to protect API keys
+.env
+secret*.json
+api*.json
+keys.json
+client_secrets.json
+
+# Python caching
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+env.bak/
+venv.bak/
+
+# macOS
+.DS_Store
+
+# IDEs
+.vscode/
+.idea/
+
+# Ignore the scratch directory
+scratch/
+feat_cache/
+model_unzipped/
